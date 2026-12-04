@@ -10,6 +10,7 @@ walk-results/
 
 # Local agent configuration and worktrees
 CLAUDE.local.md
+.claude/settings.local.json
 .claude/worktrees/
 
 # Environment and editors

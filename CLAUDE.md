@@ -89,43 +89,27 @@ change that weakens the test has violated the invariant.
 
 ## 3. The feature workflow
 
-The game is built feature by feature, in small steps: a feature is the smallest change that
-can be tested by hand in a few minutes. Nothing is built that was not approved.
+A feature is the smallest change that can be tested by hand in a few minutes. Nothing is built
+that was not approved. The steps in full, and which model does which, are
+`docs/spec/workflow.md`; the walk's protocol is `docs/spec/testing.md` §5.
 
-1. **Draft.** A feature gets a spec at `docs/features/NNNN-<name>.md`, from
-   `docs/features/0000-template.md`, with `Status: draft`. It states the goal, the scope (in, and
-   explicitly out), the exact behaviour, testable acceptance criteria, the test plan, an
-   **acceptance plan for the walk** (`docs/spec/testing.md` §5) and the open questions.
-   Numbers are numbers, not adjectives. A spec without an acceptance plan is not approved.
+1. **Draft.** `docs/features/NNNN-<name>.md` from `docs/features/0000-template.md`, with
+   `Status: draft`, numbers instead of adjectives, testable acceptance criteria, a test plan and
+   an acceptance plan for the walk. A spec without an acceptance plan is not approved.
 2. **Approval.** Only the author approves, in conversation. The agent then sets
    `Status: approved` with the date and commits that change. An agent never approves a spec.
-3. **Implementation.** Only for `approved`, and on the implementation model (§4). One branch
-   per feature, named `feature/NNNN-<name>`. What is not in the spec is not built; it becomes a
-   new draft. Tests come first for logic (§4). The implementation is complete when all tests
-   are green (unit, architecture, assets, smoke), typecheck and Biome are clean, the build and
-   the container run, and the affected files in `docs/spec/` are updated. Complete starts the
-   walk, not the pull request.
-4. **Acceptance walk.** The agent plays the acceptance plan itself, on the author's machine: it
-   starts the game as the spec's preconditions say and takes the plan's steps in their order
-   in a browser, by simulated key presses and nothing else. The walk is a script under
-   `tests/walk/`. It reads the game's state and never writes it; what the plan needs, it
-   reaches by play. Every expected step is compared with the game's state and with a saved
-   picture of the screen, which the agent looks at. An expectation is never weakened to make a
-   step pass. A failed step ends the walk: the agent fixes the branch, or asks when the fix
-   needs a decision the plan does not make, reruns the checks, and the walk starts again at
-   step 1. The feel questions stay with the author: the agent puts them to the author, with
-   the pictures and the running game, and records the answers. When every step has passed and
-   the feel questions are answered, the result goes into the spec's `Result` line with the
-   date and is committed on the branch. **The walk is the quality gate: no pull request is
-   opened before it has passed.** The author may take any walk by hand instead. The protocol
-   is `docs/spec/testing.md` §5.
-5. **Pull request and merge.** Only after the walk: `main` is merged in (§4) and the checks are
-   rerun — if the merge changed code, the walk is run again — then `Status: implemented` with
-   the date is set in the spec and in the table of `docs/features/README.md`, committed on the
-   branch, and the pull request is opened against `main` with the walk's result in its
-   description; CI must be green. The status travels with the pull request, not in one of its
-   own. The author merges the pull request; the merge closes the feature. What is durable has
-   moved into `docs/spec/`; the feature spec stays as history.
+3. **Implementation.** Only for `approved`, on the branch `feature/NNNN-<name>`, on the
+   implementation model. What is not in the spec is not built; it becomes a new draft. Complete
+   means: all tests green, typecheck and Biome clean, build and container run, `docs/spec/`
+   updated. Complete starts the walk, not the pull request.
+4. **Acceptance walk.** The agent plays the acceptance plan in a browser by simulated key
+   presses (`tests/walk/`), compares every expected step with the state and a saved picture,
+   and puts the feel questions to the author. A failed step ends the walk; it restarts at step 1
+   after the fix. **No pull request is opened before the walk has passed.**
+5. **Pull request and merge.** `main` merged in (§4) and the checks rerun — the walk too, if
+   the merge changed code —, `Status: implemented` with the date in the spec and in
+   `docs/features/README.md`, then the pull request with the walk's result; CI green. The
+   author merges.
 
 Harness changes approved in conversation may go directly to `main`.
 
@@ -142,14 +126,10 @@ Harness changes approved in conversation may go directly to `main`.
   recorded by changing the spec text, and the reason travels in the commit message. There is no
   decision log — `git log` is the history. Architectural decisions get an ADR in `docs/adr/`.
 - **Stay in scope.** If a task seems to need something the spec does not cover, stop and ask.
-- **The model fits the step.** Thinking runs on the most capable model, doing on the cheaper
-  one. Feature specs and implementation plans are written on the strongest model available —
-  today Claude Fable. Implementation — code, tests, playing the acceptance walk, the pull
-  request — runs on Claude Opus, which is enough for work a plan already lays out step by step
-  and costs a fraction per token. The planning session hands over by starting the
-  implementation session on Opus with the plan as its brief; subagents that write code run on
-  Opus too. When the implementation meets a question the plan does not answer, it stops and
-  asks; the answer comes from the author or the planning session, not from more tokens.
+- **The model fits the step.** Specs and plans on the strongest model, implementation on Opus
+  (`docs/spec/workflow.md` §2).
+- **The commands.** `npm run check` (typecheck, Biome, build, unit tests) before every commit;
+  `npm run test:e2e` for the smoke test; `npm run walk -- NNNN` for a walk.
 - **Start from the latest `main`.** When implementation starts, and again after the walk and
   before the pull request is opened, `main` is merged into the feature branch and the checks
   are rerun. A pull request is opened only when it merges cleanly; a conflict is resolved on
@@ -195,10 +175,12 @@ these.
 | `docs/spec/architecture.md` | directory structure, the state model, the loop, input, the renderer interface, maps and the Tiled pipeline, text plumbing, tooling, dependency policy |
 | `docs/spec/ops.md` | build, the container, nginx and headers, running locally, CI, the deployment to Cloud Run |
 | `docs/spec/testing.md` | the four test layers, the test behind each invariant, test-first, what is not tested, the acceptance walk |
+| `docs/spec/workflow.md` | the feature workflow in full, which model does which step |
 | `docs/plan.md` | roadmap M1–M8, content budget, open milestones, deferred ideas — **not** a source of product rules |
 | `docs/features/` | one spec per feature with its status, and the template |
 | `docs/plans/` | one implementation plan per approved feature — a working document for the agent, not specification; its last two tasks are always the walk (§3.4) and the pull request (§3.5) |
 | `docs/adr/` | architecture decision records; ADR-0001 is the engine decision |
+| `.claude/` | the agent's harness, not specification: permissions and hooks in `settings.json` (Biome after every edit, typecheck and Biome before a turn ends), the dev server in `launch.json` |
 
 **Precedence.** `CLAUDE.md` and `docs/spec/` are the specification. `docs/plan.md` controls scope
 and sequence and may not contradict them. `docs/features/` are work orders: a feature spec may
